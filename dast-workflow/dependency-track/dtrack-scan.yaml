@@ -1,0 +1,35 @@
+name: Dependency Track Scan Test
+
+on:
+ pull_request:
+   branches:
+     - main
+
+jobs:
+ dependency-track:
+   runs-on: ubuntu-latest
+
+   steps:
+    - name: Checkout repository
+      uses: actions/checkout@v2
+
+    - name: Instalar dependências
+      uses: actions/setup-node@v3
+      with:
+        node-version: '16'
+    - run: npm install
+
+    - name: Gerar BOM
+      uses: CycloneDX/gh-node-module-generatebom@v1
+      with:
+        output: './bom.xml'
+
+    - name: Enviar BOM para o Dependency Track
+      uses: DependencyTrack/gh-upload-sbom@v2.0.1
+      with:
+        bomFilename: "./bom.xml"
+        serverHostname: 'SERVER_HOST'
+        protocol: 'http'
+        port: '8081'
+        apiKey: ${{ secrets.DTRACK_SECRET }}
+        project: PROJECT_ID

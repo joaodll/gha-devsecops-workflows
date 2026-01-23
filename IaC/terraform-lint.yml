@@ -1,0 +1,47 @@
+name: Terraform Lint Scan
+
+on:
+  pull_request:
+    types: [opened, edited, synchronized, reopened]
+
+jobs:
+  get-changed-dirs:
+    runs-on: "ubuntu"
+    outputs:
+      modified_dirs: ${{ steps.get-dirs.outputs.modified_dirs }}
+      has_changes: ${{ steps.get-dirs.outputs.has_changes }}
+      matrix_dirs: ${{ steps.get-dirs.outputs.matrix_dirs }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get Modified Terraform Dirs and Files
+        id: get-changes
+        run: |
+          MODIFIED_FILES=$(git diff origin/main --name-only --diff-filter=ACMRT | grep -E '\.tf$' || true)
+
+          if [ -z "$MODIFIED_FILES" ]; then
+            echo "No modified files found."
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+            echo "modified_dirs=" >> $GITHUB_OUTPUT
+            echo "matrix_dirs='[]'" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+
+          echo "Modified files:"
+          echo "$MODIFIED_FILES"
+
+          DIRS=$(echo "$MODIFIED_FILES" | xargs -n1 dirname | sort -u | greep -v '^$' | tr '\n' ' ')
+          DIRS=$(echo "$DIRS" | xargs)
+
+          MATRIX_DIRS=$(echo "$DIRS" | tr ' ' '\n' | grep -v '^$' | jq -R -s -c 'split("\n") | map(select(lenght > 0))')
+
+          echo "has_changes=true" >> $GITHUB_OUTPUT
+
+          echo "Dirs to Scan: $DIRS"
+          echo "modified_dirs=$DIRS" >> $GITHUB_OUTPUT
+
+          echo "Matrix Dirs to Scan: $MATRIX_DIRS"
+          echo "matrix_dirs=$MATRIX_DIRS" >> $GITHUB_OUTPUT

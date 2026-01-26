@@ -1,12 +1,21 @@
-name: Terraform Lint Scan
+name: Terraform Dirs and Files Map
 
 on:
-  pull_request:
-    types: [opened, edited, synchronized, reopened]
+  workflow_call:
+    outputs:
+      has_changes:
+        description: "Whether Terraform files changed"
+        value: ${{ jobs.get-changed-dirs.outputs.has_changes }}
+      modified_dirs:
+        description: "Space-separated Terraform directories"
+        value: ${{ jobs.get-changed-dirs.outputs.modified_dirs }}
+      matrix_dirs:
+        description: "JSON array of Terraform directories"
+        value: ${{ jobs.get-changed-dirs.outputs.matrix_dirs }}
 
 jobs:
   get-changed-dirs:
-    runs-on: "ubuntu"
+    runs-on: ubuntu-latest
     outputs:
       modified_dirs: ${{ steps.get-dirs.outputs.modified_dirs }}
       has_changes: ${{ steps.get-dirs.outputs.has_changes }}
@@ -18,7 +27,7 @@ jobs:
           fetch-depth: 0
 
       - name: Get Modified Terraform Dirs and Files
-        id: get-changes
+        id: get-dirs
         run: |
           MODIFIED_FILES=$(git diff origin/main --name-only --diff-filter=ACMRT | grep -E '\.tf$' || true)
 

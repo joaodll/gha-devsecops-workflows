@@ -1,4 +1,4 @@
-name: Terraform Lint
+name: Terraform CI
 
 on:
   pull_request:
@@ -33,3 +33,22 @@ jobs:
 
             echo "::endgroup::"
           done
+
+  tfsec:
+    name: Run Checkov Scan
+    needs: changes
+    if: needs.changes.outputs.has_changes == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        directory: ${{ fromJson(needs.changes.outputs.matrix_dirs) }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+      - name: Setup Python v3.8
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: "${{ matrix.directory }}"
+          framework: terraform
+          download_external_modules: false
+          continue-on-error: true

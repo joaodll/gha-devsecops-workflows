@@ -45,7 +45,7 @@ Each job runs independently, so a failure in one does **not** stop the others.
 
 ---
 
-## 🧠 Why this design
+## Why this design
 
 - **Reusable workflows** keep logic in one place
 - **Matrix jobs** scale well in monorepos

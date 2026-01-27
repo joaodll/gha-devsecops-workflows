@@ -1,16 +1,19 @@
-name: Terraform Lint Scan
+name: Terraform Dirs and Files Map
 
 on:
-  pull_request:
-    types: [opened, edited, synchronized, reopened]
+  workflow_call:
+    outputs:
+      tf_dirs:
+        description: "Terraform directories with changes"
+        value: ${{ jobs.get-changed-dirs.outputs.tf_dirs }}
 
 jobs:
   get-changed-dirs:
-    runs-on: "ubuntu"
+    runs-on: ubuntu-latest
     outputs:
-      modified_dirs: ${{ steps.get-dirs.outputs.modified_dirs }}
-      has_changes: ${{ steps.get-dirs.outputs.has_changes }}
-      matrix_dirs: ${{ steps.get-dirs.outputs.matrix_dirs }}
+      modified_dirs: ${{ steps.get-changed-dirs.outputs.modified_dirs }}
+      has_changes: ${{ steps.get-changed-dirs.outputs.has_changes }}
+      matrix_dirs: ${{ steps.get-changed-dirs.outputs.matrix_dirs }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4

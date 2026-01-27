@@ -1,0 +1,35 @@
+name: Terraform Lint
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  changes:
+    uses: ./.github/workflows/tf-dirs-matrix.yml
+
+  tflint:
+    name: Run TFLint Scan
+    needs: changes
+    if: needs.changes.outputs.has_changes == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup TFLint
+        uses: terraform-linteners/setup-tflint@v4
+        with:
+          tflint_version: v0.52.0
+
+      - name: Run TFLint
+        run: |
+          DIRS="${{ needs.changes.outputs.modified_dirs }}"
+          for dir in $DIRS; do
+            echo "::group::Running tflint in $dir"
+
+            tflint --init
+            tflint --chdir "$dir" -f compact --minimum-failure-severity=error
+
+            echo "::endgroup::"
+          done
